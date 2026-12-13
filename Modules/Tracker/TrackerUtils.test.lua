@@ -500,21 +500,48 @@ describe("TrackerUtils", function()
             openStub:revert()
         end)
 
-        it("should only select the quest on Forever when Blizzard knows no map for it", function()
+        -- Forever only knows the map of quests checked in its quest log.
+        it("should open the quest's zone on Forever when Blizzard knows no map for it", function()
             Questie.IsForever = true
             _G.InputUtil = {IsGamepadUIEnabled = function() return false end}
             _G.C_QuestLog = {SetSelectedQuest = spy.new(function() end)}
             local compat = QuestieLoader:ImportModule("QuestieCompat")
             local mapStub = stub(compat, "GetQuestUiMapID", function() return nil end)
             local openStub = stub(compat, "OpenWorldMap")
+            local zoneDB = QuestieLoader:ImportModule("ZoneDB")
+            local zoneStub = stub(zoneDB, "GetUiMapIdByAreaId", function() return 1429 end)
             dofile("Modules/Tracker/TrackerUtils.lua")
 
-            TrackerUtils:ShowQuestLog({Id = 783})
+            TrackerUtils:ShowQuestLog({Id = 783, zoneOrSort = 12})
 
             assert.spy(_G.C_QuestLog.SetSelectedQuest).was.called_with(783)
-            assert.stub(openStub).was.not_called()
+            assert.stub(zoneStub).was.called_with(match.is_ref(zoneDB), 12)
+            assert.stub(openStub).was.called_with(1429)
             mapStub:revert()
             openStub:revert()
+            zoneStub:revert()
+        end)
+
+        it("should still open the map on Forever when neither Blizzard nor Questie knows a zone for the quest", function()
+            Questie.IsForever = true
+            _G.InputUtil = {IsGamepadUIEnabled = function() return false end}
+            _G.C_QuestLog = {SetSelectedQuest = spy.new(function() end)}
+            local compat = QuestieLoader:ImportModule("QuestieCompat")
+            local mapStub = stub(compat, "GetQuestUiMapID", function() return nil end)
+            local openStub = stub(compat, "OpenWorldMap")
+            local zoneDB = QuestieLoader:ImportModule("ZoneDB")
+            local zoneStub = stub(zoneDB, "GetUiMapIdByAreaId")
+            dofile("Modules/Tracker/TrackerUtils.lua")
+
+            -- A negative zoneOrSort is a quest category such as a profession, not a zone.
+            TrackerUtils:ShowQuestLog({Id = 783, zoneOrSort = -181})
+
+            assert.spy(_G.C_QuestLog.SetSelectedQuest).was.called_with(783)
+            assert.stub(zoneStub).was.not_called()
+            assert.stub(openStub).was.called_with(nil)
+            mapStub:revert()
+            openStub:revert()
+            zoneStub:revert()
         end)
 
         it("should not select a quest or open the map on Forever in combat", function()

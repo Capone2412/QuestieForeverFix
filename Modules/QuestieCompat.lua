@@ -301,15 +301,17 @@ end
 ---Shows the zone on the world map through the client: C_Map.OpenWorldMap fires WORLD_MAP_OPEN and Blizzard's own
 ---handler sets the map. Calling WorldMapFrame:SetMapID ourselves would leave the map's state tainted for the session,
 ---so Blizzard's map navigation later gets its pins blocked in combat. Older clients lack it and set the map directly.
----@param uiMapId number
+---@param uiMapId number? Without one the map opens on the map it would show anyway, usually the player's.
 ---@return boolean opened False when combat blocks opening the map.
 function QuestieCompat.OpenWorldMap(uiMapId)
     if (not C_Map.OpenWorldMap) then
         if (not WorldMapFrame:IsShown()) then
             WorldMapFrame:Show()
         end
-        TaintWatch.Note("WorldMapFrame:SetMapID", uiMapId)
-        WorldMapFrame:SetMapID(uiMapId)
+        if uiMapId then
+            TaintWatch.Note("WorldMapFrame:SetMapID", uiMapId)
+            WorldMapFrame:SetMapID(uiMapId)
+        end
         return true
     end
     if InCombatLockdown() then

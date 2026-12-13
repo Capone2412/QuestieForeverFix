@@ -92,10 +92,14 @@ function TrackerUtils:ShowQuestLog(quest)
         end
         TaintWatch.Note("C_QuestLog.SetSelectedQuest", quest.Id)
         C_QuestLog.SetSelectedQuest(quest.Id)
+        -- Forever only knows the map of quests that are checked in its quest log. For any other quest, fall back to
+        -- the quest's zone, then to no map: C_Map.OpenWorldMap takes a nil uiMapID and then shows the player's map,
+        -- like QuestMapFrame_ShowQuestDetails keeps the current map for a quest without one (checked on Forever 1.60.1).
         local uiMapId = QuestieCompat.GetQuestUiMapID(quest.Id)
-        if uiMapId then
-            QuestieCompat.OpenWorldMap(uiMapId)
+        if (not uiMapId) and quest.zoneOrSort and quest.zoneOrSort > 0 then
+            uiMapId = ZoneDB:GetUiMapIdByAreaId(quest.zoneOrSort)
         end
+        QuestieCompat.OpenWorldMap(uiMapId)
         return
     end
 

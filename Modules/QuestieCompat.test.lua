@@ -63,6 +63,27 @@ describe("QuestieCompat", function()
             assert.is_true(opened)
         end)
 
+        it("should let the client open the map without a zone", function()
+            local opened = QuestieCompat.OpenWorldMap(nil)
+
+            assert.spy(C_Map.OpenWorldMap).was.called_with(nil)
+            assert.is_true(opened)
+        end)
+
+        it("should open the map without setting a zone when none is given and the client lacks C_Map.OpenWorldMap", function()
+            _G.C_Map = {}
+            _G.WorldMapFrame = {
+                IsShown = function() return false end,
+                Show = spy.new(function() end),
+                SetMapID = spy.new(function() end),
+            }
+
+            QuestieCompat.OpenWorldMap(nil)
+
+            assert.spy(WorldMapFrame.Show).was.called()
+            assert.spy(WorldMapFrame.SetMapID).was.not_called()
+        end)
+
         it("should only set the map when it is already open and the client lacks C_Map.OpenWorldMap", function()
             _G.C_Map = {}
             _G.WorldMapFrame = {
